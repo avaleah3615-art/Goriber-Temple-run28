@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Run For lund</title>
+<style>
+body{
+  margin:0;
+  background:black;
+  color:white;
+  font-family:Arial;
+  overflow:hidden;
+  text-align:center;
+}
+.screen{
+  display:flex;
+  height:100vh;
+  justify-content:center;
+  align-items:center;
+  flex-direction:column;
+}
+.hidden{display:none;}
+button{
+  padding:12px 25px;
+  margin-top:20px;
+  border:none;
+  border-radius:10px;
+  font-size:16px;
+}
+#game{
+  display:none;
+  position:relative;
+  width:100vw;
+  height:100vh;
+  overflow:hidden;
+  background:linear-gradient(#111,#333);
+}
+.player{
+  position:absolute;
+  bottom:80px;
+  font-size:45px;
+  transition:0.15s;
+}
+.obj{
+  position:absolute;
+  font-size:35px;
+}
+#score{
+  position:absolute;
+  top:10px;
+  left:10px;
+  font-size:20px;
+}
+</style>
+</head>
+<body>
+
+<!-- INTRO -->
+<div id="intro" class="screen">
+  <h2 id="dialogue"></h2>
+  <button onclick="nextDialogue()">Next</button>
+</div>
+
+<div id="startScreen" class="screen hidden">
+  <h2>Ready? 😏</h2>
+  <button onclick="startGame()">START</button>
+</div>
+
+<!-- GAME -->
+<div id="game">
+  <div id="score">Score: 0</div>
+  <div id="player" class="player">🏃‍♀️</div>
+</div>
+
+<script>
+// VOICE
+function speak(t){
+  let u = new SpeechSynthesisUtterance(t);
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+}
+
+// DIALOGUE
+let d=[
+  "Hello Umama, what's up?",
+  "It's a pleasure to have you in this game...",
+  "Do you want to start?"
+];
+let di = 0;
+function nextDialogue(){
+  dialogue.innerText = d[di];
+  speak(d[di]);
+  di++;
+  if(di >= d.length){
+    setTimeout(()=>{
+      intro.classList.add("hidden");
+      startScreen.classList.remove("hidden");
+    },1500);
+  }
+}
+window.onload = ()=>nextDialogue();
+
+// GAME
+let game = document.getElementById("game");
+let player = document.getElementById("player");
+
+// Responsive lanes
+let lanes = [
+  window.innerWidth*0.2,
+  window.innerWidth*0.5,
+  window.innerWidth*0.8
+];
+let lane = 1;
+let objs = [];
+let score = 0;
+let speed = 5;
+let run = false;
+
+function updatePlayer(){
+  player.style.left = (lanes[lane]-20) + "px";
+}
+updatePlayer();
+
+// SWIPE TOUCH CONTROL
+let touchStartX = 0;
+document.addEventListener("touchstart", e=>{
+  touchStartX = e.touches[0].clientX;
+});
+document.addEventListener("touchend", e=>{
+  let touchEndX = e.changedTouches[0].clientX;
+  let diff = touchEndX - touchStartX;
+  if(diff < -30 && lane>0) lane--; // swipe left
+  else if(diff > 30 && lane<2) lane++; // swipe right
+  updatePlayer();
+});
+
+// PC CONTROL
+document.addEventListener("keydown", e=>{
+  if(e.key=="ArrowLeft" && lane>0) lane--;
+  if(e.key=="ArrowRight" && lane<2) lane++;
+  updatePlayer();
+});
+
+// START GAME
+function startGame(){
+  startScreen.style.display="none";
+  game.style.display="block";
+  run = true;
+  loop();
+}
+
+// SPAWN OBJECTS
+function spawn(){
+  let el = document.createElement("div");
+  el.className = "obj";
+  if(Math.random()<0.5){
+    el.innerHTML = "🚧";
+    el.type = "obstacle";
+  }else{
+    el.innerHTML = "💰";
+    el.type = "coin";
+  }
+  el.style.left = (lanes[Math.floor(Math.random()*3)]-20) + "px";
+  el.style.top = "0px";
+  game.appendChild(el);
+  objs.push(el);
+}
+
+// GAME LOOP
+function loop(){
+  if(!run) return;
+
+  if(Math.random()<0.04) spawn();
+
+  objs.forEach((o,i)=>{
+    let y = o.offsetTop + speed;
+    o.style.top = y+"px";
+
+    let playerY = window.innerHeight-100;
+
+    // COLLISION
+    if(Math.abs(o.offsetLeft-player.offsetLeft)<40 &&
+       Math.abs(y-playerY)<40){
+      if(o.type=="coin"){
+        speak("I love you Umama");
+        score += 10;
+        o.remove();
+        objs.splice(i,1);
+        return;
+      }
+      if(o.type=="obstacle"){
+        gameOver();
+      }
+    }
+
+    // REMOVE OFFSCREEN
+    if(y>window.innerHeight){
+      o.remove();
+      objs.splice(i,1);
+    }
+  });
+
+  score++;
+  document.getElementById("score").innerText = "Score: "+score;
+  speed += 0.002;
+
+  requestAnimationFrame(loop);
+}
+
+// GAME OVER
+function gameOver(){
+  run=false;
+  speak("I can't live without you Umama");
+  setTimeout(()=>location.reload(),3000);
+}
+</script>
+
+</body>
+</html>
